@@ -69,7 +69,7 @@ the CI job. `kit/icon.css` is the icon pair the icon rule expects.
   excusing its value.
 - **Exit codes.** 0 clean, 1 drift, 2 could not run. CI fails on both 1 and 2.
 
-## Config notes (0.2.1)
+## Config notes (0.2.2)
 
 - **Type styles** can be a class (`".text-body"`), explicit values, or a font
   shorthand token: `{ "font": "--t-body" }`. `type.vary` lists the parts of a
@@ -88,6 +88,9 @@ the CI job. `kit/icon.css` is the icon pair the icon rule expects.
   reported with the advisory clip findings; hard clipping fails.
 - **A single-page app** with path routes needs a server that falls back to
   `index.html`: use `serve.command` with the project's own preview server.
+- **Em spacing tokens** (`--sp-1em: 1em`) are resolved at each element's own
+  font size, so `margin: var(--sp-1em)` on a 24px heading matches as the token
+  (0.2.2).
 
 ## Known limits
 
