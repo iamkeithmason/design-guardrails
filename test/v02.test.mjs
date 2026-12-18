@@ -6,6 +6,7 @@ import {
   classify, contrastRatio, composite, effectivePair, gather, judge, nextBaseline, nonTextOk, targetFailures, coverage,
 } from '../lib/classify.mjs';
 import { normalise } from '../lib/config.mjs';
+import { judgeIcon, colourToken } from '../lib/classify.mjs';
 import { checkSource } from '../lib/source.mjs';
 
 const base = { serve: { static: '.', routes: ['/'] } };
@@ -51,6 +52,9 @@ test('non-text contrast: a control passes on its border or on its own fill', () 
   assert.equal(nonTextOk({ border: [196, 196, 196, 1], fill: [250, 250, 250, 1], bgs: [page] }), false);
   assert.equal(nonTextOk({ border: [118, 118, 118, 1], fill: [250, 250, 250, 1], bgs: [page] }), true);
   assert.equal(nonTextOk({ border: null, fill: [30, 30, 30, 1], bgs: [page] }), true);
+  // A borderless, fill-less inline field (found on Hord's page title) is skipped, not a crash.
+  const g = gather([render({ nonText: { k: [1, 'input.title boundary', { border: null, fill: null, bgs: [page] }] } })], config);
+  assert.deepEqual(g.off.nonText, {});
 });
 
 test('target size: 24px, or the 24px circle touches nothing; inline links exempt', () => {
@@ -148,4 +152,44 @@ test('source: media and container queries use only listed breakpoints', () => {
   const css = '@media (min-width: 48rem) { .a { color: red } } @media (min-width: 700px) { .b { color: red } } @container (width > 30rem) { .c { color: red } }';
   const f = checkSource(css, 'a.css', { breakpoints: ['48rem', '30rem'] });
   assert.deepEqual(f.map((x) => x.key), ['a.css: @media (min-width: 700px)']);
+});
+
+// Found on Hord, 18 Dec 2026.
+test('type.vary: a strong or italic run inside a named style passes', () => {
+  const r = render({ typeStyles: { body: { key: 'Hanken / 400 / normal / 15px / 22px / 0 / none', size: 15, lineHeight: 22 } } });
+  const strong = 'Hanken / 700 / normal / 15px / 22px / 0 / none';
+  const em = 'Hanken / 400 / italic / 15px / 22px / 0 / none';
+  assert.equal(judge('type', strong, r, config).ok, false);
+  const c = normalise({ ...base, mode: 'strict', type: { vary: ['weight', 'italic'] } });
+  assert.equal(judge('type', strong, r, c).ok, true);
+  assert.equal(judge('type', em, r, c).ok, true);
+  assert.equal(judge('type', 'Hanken / 400 / normal / 16px / 22px / 0 / none', r, c).ok, false);
+});
+
+test('icons: an icon alone in its control is judged by its size only', () => {
+  const c = normalise({ ...base, mode: 'strict', type: { styles: { body: '.b' } }, icons: { match: 'svg', pairWith: ['body'] } });
+  const r = render({ typeStyles: { body: { key: 'x', size: 15, lineHeight: 22 } } });
+  assert.equal(judgeIcon({ w: 15, h: 15, box: 36, alone: true }, r, c).ok, true);
+  assert.equal(judgeIcon({ w: 15, h: 15, box: 36 }, r, c).ok, false);
+  assert.equal(judgeIcon({ w: 17, h: 17, box: 36, alone: true }, r, c).ok, false);
+});
+
+test('focus: a text field relying on its caret warns instead of failing', () => {
+  const g = gather([render({ focus: [{ where: 'textarea.title-in', changed: false, editable: true }] })], config);
+  assert.deepEqual(g.off.focus, {});
+  assert.ok(g.warnings.some((w) => /text caret/.test(w.message)));
+});
+
+// Found on Hopper, 18 Dec 2026.
+test('shadow: a stack of token layers is on-token', () => {
+  const r = render({ tokens: { ...render().tokens, shadow: { '--ring': 'rgb(228, 223, 213) 0px 0px 0px 1px', '--shadow': 'rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(0, 0, 0, 0.05) 0px 4px 14px 0px' } } });
+  assert.equal(judge('shadow', 'rgb(228, 223, 213) 0px 0px 0px 1px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px, rgba(0, 0, 0, 0.05) 0px 4px 14px 0px', r, config).ok, true);
+  assert.equal(judge('shadow', 'rgb(228, 223, 213) 0px 0px 0px 1px, rgba(0, 0, 0, 0.2) 0px 9px 9px 0px', r, config).ok, false);
+});
+
+test('colour: a translucent token matches at its own alpha', () => {
+  const t = { '--scrim-ink': 'rgba(20, 19, 17, 0.7)', '--ink': 'rgb(26, 26, 26)' };
+  assert.equal(colourToken('rgba(20, 19, 17, 0.7)', t), '--scrim-ink');
+  assert.equal(colourToken('rgba(20, 19, 17, 0.5)', t), null);
+  assert.equal(colourToken('rgba(26, 26, 26, 0.5)', t), '--ink @ 0.5');
 });

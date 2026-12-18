@@ -31,7 +31,7 @@ scrolling, clipped text, small targets, invisible focus.
 ## Use
 
 ```sh
-npm i -D playwright github:iamkeithmason/design-guardrails#V0.2.0
+npm i -D playwright github:iamkeithmason/design-guardrails#V0.2.1
 # pinned to a release, so updates arrive only when you move the tag
 npx design-guardrails --baseline   # existing project: record today's drift, once
 npx design-guardrails              # check
@@ -69,7 +69,31 @@ the CI job. `kit/icon.css` is the icon pair the icon rule expects.
   excusing its value.
 - **Exit codes.** 0 clean, 1 drift, 2 could not run. CI fails on both 1 and 2.
 
+## Config notes (0.2.1)
+
+- **Type styles** can be a class (`".text-body"`), explicit values, or a font
+  shorthand token: `{ "font": "--t-body" }`. `type.vary` lists the parts of a
+  style that may change within it: `family`, `weight`, `italic`, `tracking`,
+  `case` (a strong or italic run inside body text).
+- **Scoped tokens.** A custom property redefined inside a component
+  (`.card { --mid: ... }`) is resolved inside an element that rule matches and
+  counts as a token there.
+- **Shadows** pass as a whole token or as a stack of token layers
+  (`var(--ring), var(--shadow)`); colours inside token layers are the token's.
+- **Translucent colour tokens** (a scrim) match at their own alpha.
+- **Icons** alone in their control are judged by size only; the control is a
+  tap target, not a line box.
+- **Text fields** whose only focus indicator is the caret warn rather than
+  fail. Truncation with an ellipsis under the text-spacing and 200% re-runs is
+  reported with the advisory clip findings; hard clipping fails.
+- **A single-page app** with path routes needs a server that falls back to
+  `index.html`: use `serve.command` with the project's own preview server.
+
 ## Known limits
+
+- Only routes are rendered, not states reached by a click (an open sheet, a
+  menu, edit mode). A project that needs those keeps its own driven check, or
+  gives each state a route.
 
 - Hover states are not rendered; the source rule covers their motion for plain
   CSS only. Focus states are walked with the keyboard.

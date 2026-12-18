@@ -5,7 +5,8 @@
   --ink: #1a1a1a; --paper: #fafafa; --accent: #8b5e3c; --muted: #595959; --line: #c4c4c4; --line-strong: #767676;
   --space-1: 0.25rem; --space-2: 0.5rem; --space-4: 1rem; --space-6: clamp(1rem, 3vw, 2rem); --space-20: 5rem;
   --radius-sm: 4px;
-  --shadow-1: 0 2px 6px rgba(26, 26, 26, 0.2);
+  --duration-state: 150ms; --ease-state: ease;
+  --shadow-1: 0 2px 6px rgba(26, 26, 26, 0.2); --shadow-ring: 0 0 0 1px var(--line-strong);
   --z-raised: 10; --z-header: 100;
   --border-width-1: 1px; --border-width-2: 2px;
   --opacity-muted: 0.6;
@@ -27,6 +28,7 @@ header.top { position: fixed; top: 0; left: 0; right: 0; height: var(--space-20)
 main { padding: var(--space-6); padding-top: var(--space-20); display: grid; gap: var(--space-4); justify-items: start; }
 /*  */
 .card { border: var(--border-width-1) solid var(--accent); border-radius: var(--radius-sm); padding: var(--space-4);
+  transition: box-shadow var(--duration-state) var(--ease-state);
   box-shadow: var(--shadow-1); }
 .badge { position: relative; z-index: var(--z-raised); }
 .box { border: var(--border-width-2) solid var(--ink); padding: var(--space-2); }
@@ -48,6 +50,18 @@ main { padding: var(--space-6); padding-top: var(--space-20); display: grid; gap
 .fixed-h { min-height: 24px; overflow: hidden; font: 400 1rem/1.5 system-ui, sans-serif; }
 /*  */
 
+.row { display: flex; justify-self: stretch; }
+.push { margin-left: auto; }
+.solid { font: inherit; color: var(--paper); background: var(--ink); border: 0; padding: var(--space-2); border-radius: var(--radius-sm); }
+.solid:focus-visible { outline: var(--border-width-2) solid var(--paper); outline-offset: calc(-1 * var(--border-width-2) * 2); }
+.note-field { font: inherit; color: inherit; background: var(--paper); border: var(--border-width-1) solid var(--line-strong); padding: var(--space-1); margin: 0; }
+.note-field:focus-visible { outline: none; }
+.ringed:focus-visible { outline: var(--border-width-2) solid transparent; box-shadow: 0 0 0 var(--border-width-2) var(--accent); }
+.tag { --accent-tint: #efe6dc; background: var(--accent-tint); color: #1a1a1a; box-shadow: var(--shadow-ring), var(--shadow-1); padding: var(--space-1); }
+@media (prefers-color-scheme: dark) { .tag { --accent-tint: #3a2e24; color: #f0f0f0; } }
+.fade { outline-color: var(--paper); transition: outline-color var(--duration-state) var(--ease-state); }
+.fade:focus-visible { outline: var(--border-width-2) solid var(--accent); }
+.trunc { display: inline-block; width: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style></head>
 <body>
 <header class="top"><p class="text-body">Fixture</p></header>
@@ -65,6 +79,13 @@ main { padding: var(--space-6); padding-top: var(--space-20); display: grid; gap
   <span class="chip">Small label</span>
   <div class="tools"><button class="tiny" type="button">+</button><button class="tiny" type="button">-</button></div>
   <div class="fixed-h">Fixed height</div>
+  <div class="row"><span>Left</span><span class="push">Right</span></div>
+  <button class="solid" type="button">Save note</button>
+  <a class="ringed" href="#ringed">Ringed link</a>
+  <a class="fade" href="#fade">Fading ring</a>
+  <label>Notes <textarea class="note-field" rows="2"></textarea></label>
+  <span class="tag">A scoped tint</span>
+  <span class="trunc">Small label</span>
   <a class="plain" href="#plain">Plain link</a>
   <div data-guardrails-third-party><span style="color: rgb(1, 2, 3); box-shadow: 0 9px 9px rgb(255, 0, 0); z-index: 3; position: relative">Vendor widget</span></div>
 </main>
