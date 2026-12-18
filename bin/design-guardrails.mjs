@@ -11,13 +11,15 @@
  *
  * Exit codes: 0 nothing new off-token, 1 drift, 2 could not run. CI fails on
  * 1 and 2: a check that could not look must never read as one that found nothing.
+ * With CI set in the environment, a baseline entry nothing renders any more is
+ * an error, so the smaller baseline gets committed rather than regenerated later.
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { ConfigError, readConfig } from '../lib/config.mjs';
-import { FAMILIES, classify, gather, nextBaseline } from '../lib/classify.mjs';
+import { FAMILIES, classify, coverage, gather, nextBaseline } from '../lib/classify.mjs';
 import { runSourceRule } from '../lib/source.mjs';
 
 const argv = process.argv.slice(2);
@@ -40,7 +42,7 @@ let renders = [];
 if (!flag('--source-only')) {
   const { run } = await import('../lib/run.mjs');
   const total = config.serve.routes.length * config.widths.length * config.themes.length;
-  console.log(`  ${config.serve.routes.length} route(s) at ${config.widths.join(' and ')}px${config.themes.length > 1 ? `, ${config.themes.length} themes` : ''}: ${total} render(s), each measured then re-run with reduced motion\n`);
+  console.log(`  ${config.serve.routes.length} route(s) at ${config.widths.join(', ')}px${config.themes.length > 1 ? `, ${config.themes.length} themes` : ''}: ${total} render(s), each measured${config.accessibility ? ', walked with the keyboard' : ''} and re-run with reduced motion; mode ${config.mode}\n`);
   try {
     renders = await run(config, { cwd, chromePath: process.env.CHROME_PATH, onProgress: (p) => { if (p.error) console.error(`  ${p.route} @${p.width} (${p.pass || 'load'}): ${p.error}`); } });
   } catch (e) { fail(e.message); }
@@ -55,7 +57,7 @@ if (flag('--source-only')) for (const f of FAMILIES) if (f !== 'source') { gathe
 if (flag('--baseline')) {
   if (config.mode === 'strict') fail('strict mode has no baseline');
   if (flag('--source-only')) fail('--baseline needs the browser pass too');
-  const { next, refused, removed, first } = nextBaseline(gathered, existsSync(baselinePath) ? baseline : null, sourceFindings);
+  const { next, refused, removed, first, added } = nextBaseline(gathered, existsSync(baselinePath) ? baseline : null, sourceFindings);
   if (refused.length) {
     console.error(`  Refused: the baseline may only shrink, and ${refused.length} value(s) are not in it:`);
     for (const r of refused.slice(0, 20)) console.error(`    ${r}`);
@@ -65,6 +67,7 @@ if (flag('--baseline')) {
   writeFileSync(baselinePath, JSON.stringify(next, null, 2) + '\n');
   const size = FAMILIES.reduce((n, f) => n + next[f].length, 0);
   console.log(first ? `  Wrote ${config.baseline}: ${size} off-token value(s) recorded.` : `  Shrank ${config.baseline} by ${removed} entr${removed === 1 ? 'y' : 'ies'}; ${size} remain.`);
+  if (added.length) console.log(`  Recorded the families this baseline had not seen before: ${added.map((f) => `${f} (${next[f].length})`).join(', ')}.`);
   process.exit(0);
 }
 
@@ -80,13 +83,17 @@ if (flag('--report')) {
   }
 }
 
-const findings = classify(gathered, config, baseline, sourceFindings);
+const findings = classify(gathered, config, baseline, sourceFindings, { ci: !!process.env.CI });
+const cover = coverage(gathered);
 for (const f of findings) console.log(`  ${f.family.padEnd(8)} ${f.level === 'error' ? 'error' : 'warn '}  ${f.message}`);
 const errors = findings.filter((f) => f.level === 'error').length;
 const measured = renders.filter((r) => !r.error).length;
 const held = config.mode === 'baseline' ? FAMILIES.reduce((n, f) => n + (baseline[f] || []).length, 0) : 0;
+const thirdParty = Math.max(0, ...renders.filter((r) => !r.error).map((r) => r.thirdParty || 0));
 console.log(`\n  ${measured} render(s)${sourceFindings.length || config.source ? ', source rule on' : ''}. ${errors} error(s), ${findings.length - errors} warning(s)${held ? `; ${held} known value(s) held in the baseline` : ''}.`);
+if (Object.keys(cover).length) console.log(`  Coverage (rendered uses that are tokens): ${Object.entries(cover).map(([f, v]) => `${f} ${Math.floor(v * 1000) / 10}%`).join(', ')}.`);
+if (thirdParty) console.log(`  ${thirdParty} third-party container(s) skipped and not checked.`);
 
 const out = value('--json');
-if (out) writeFileSync(resolve(cwd, out), JSON.stringify({ findings, off: gathered.off, inventory: gathered.inventory, source: sourceFindings }, null, 2) + '\n');
+if (out) writeFileSync(resolve(cwd, out), JSON.stringify({ findings, coverage: cover, off: gathered.off, inventory: gathered.inventory, source: sourceFindings }, null, 2) + '\n');
 process.exit(errors ? 1 : 0);
