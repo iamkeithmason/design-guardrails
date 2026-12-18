@@ -1,0 +1,7 @@
+{
+  "serve": { "static": "test/fixtures/aa-bad", "routes": ["/"] },
+  "mode": "strict",
+  "themes": [{ "name": "light", "colorScheme": "light" }, { "name": "dark", "colorScheme": "dark" }],
+  "tokens": { "colour": { "prefix": ["--ink", "--paper", "--accent", "--muted", "--line"] }, "easing": { "allow": [] } },
+  "type": { "styles": { "body": ".text-body", "title": ".text-title" } }
+}

@@ -1,16 +1,127 @@
 {
-  "serve": { "command": "npm run preview", "url": "http://localhost:4173", "routes": ["/"] },
-  "widths": [1440, 390],
+  "serve": {
+    "command": "npm run preview",
+    "url": "http://localhost:4173",
+    "routes": [
+      "/"
+    ]
+  },
+  "widths": [
+    1440,
+    390,
+    320
+  ],
   "mode": "strict",
   "tokens": {
-    "colour":   { "prefix": ["--palette-", "--text-", "--bg-", "--border-"] },
-    "space":    { "prefix": ["--space-"] },
-    "radius":   { "prefix": ["--radius-"] },
-    "duration": { "prefix": ["--duration-"] },
-    "easing":   { "prefix": ["--ease-"], "allow": ["linear"] }
+    "colour": {
+      "prefix": [
+        "--palette-",
+        "--text-",
+        "--bg-",
+        "--border-"
+      ]
+    },
+    "space": {
+      "prefix": [
+        "--space-"
+      ]
+    },
+    "radius": {
+      "prefix": [
+        "--radius-"
+      ]
+    },
+    "duration": {
+      "prefix": [
+        "--duration-"
+      ]
+    },
+    "easing": {
+      "prefix": [
+        "--ease-"
+      ],
+      "allow": [
+        "linear"
+      ]
+    },
+    "shadow": {
+      "prefix": [
+        "--shadow-"
+      ]
+    },
+    "zIndex": {
+      "prefix": [
+        "--z-"
+      ]
+    },
+    "border": {
+      "prefix": [
+        "--border-width-"
+      ],
+      "styles": [
+        "solid"
+      ]
+    },
+    "opacity": {
+      "prefix": [
+        "--opacity-"
+      ]
+    },
+    "gradient": {
+      "prefix": [
+        "--gradient-"
+      ]
+    }
   },
-  "type": { "styles": { "display": ".text-display", "title": ".text-title", "body": ".text-body", "caption": ".text-caption", "label": ".text-label" } },
-  "icons": { "match": ".icon", "box": ".icon-box", "pairWith": ["body", "caption", "title"], "minInkShare": 0.6, "tapTarget": 44 },
-  "source": { "css": ["src/**/*.css"], "tokensFile": ["src/styles/tokens.css"] },
-  "exceptions": []
+  "type": {
+    "styles": {
+      "display": ".text-display",
+      "title": ".text-title",
+      "body": ".text-body",
+      "caption": ".text-caption",
+      "label": ".text-label"
+    }
+  },
+  "icons": {
+    "match": ".icon",
+    "box": ".icon-box",
+    "pairWith": [
+      "body",
+      "caption",
+      "title"
+    ],
+    "minInkShare": 0.6,
+    "tapTarget": 44
+  },
+  "source": {
+    "css": [
+      "src/**/*.css"
+    ],
+    "tokensFile": [
+      "src/styles/tokens.css"
+    ],
+    "breakpoints": [
+      "30rem",
+      "48rem",
+      "64rem"
+    ]
+  },
+  "exceptions": [],
+  "accessibility": {
+    "targetSize": 24,
+    "focus": {
+      "max": 60
+    },
+    "reruns": [
+      "/"
+    ]
+  },
+  "advisory": [
+    "clip",
+    "focusObscured"
+  ],
+  "thirdParty": [
+    "[data-guardrails-third-party]",
+    "iframe"
+  ]
 }
